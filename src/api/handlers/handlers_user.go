@@ -5,6 +5,7 @@ import (
 	"app/entity"
 	"app/infrastructure/repository"
 	"net/http"
+	"time"
 
 	usecase_user "app/usecase/user"
 
@@ -312,10 +313,14 @@ func MountUsersHandlers(gin *gin.Engine, conn *gorm.DB) {
 		),
 	)
 
-	gin.GET("/", HomeHandler)
-	gin.POST("/api/login", userHandlers.LoginHandler)
+	// Um único limiter compartilhado pelas duas rotas de login, para que trocar
+	// de path não dobre o orçamento de tentativas.
+	loginLimiter := middleware.NewLoginRateLimiter(10, time.Minute)
 
-	gin.POST("/login", userHandlers.LoginHandler)
+	gin.GET("/", HomeHandler)
+	gin.POST("/api/login", loginLimiter.Middleware(), userHandlers.LoginHandler)
+
+	gin.POST("/login", loginLimiter.Middleware(), userHandlers.LoginHandler)
 
 	// user
 	group := gin.Group("/api/user")
