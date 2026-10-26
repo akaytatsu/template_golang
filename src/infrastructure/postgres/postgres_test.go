@@ -70,11 +70,24 @@ func TestBuildDSN_ReleaseDefaultsToRequire(t *testing.T) {
 
 func TestBuildDSN_DevelopmentDefaultsToDisable(t *testing.T) {
 	t.Setenv("IS_RELEASE", "false")
+	t.Setenv("ENV", "dev")
 	t.Setenv("POSTGRES_SSLMODE", "")
 
 	readEnvironment(t)
 
 	assert.Contains(t, buildDSN(), "sslmode=disable")
+}
+
+// O compose de produção define ENV=prod, mas o .env de exemplo mantém
+// IS_RELEASE=false.
+func TestBuildDSN_EnvProdDefaultsToRequire(t *testing.T) {
+	t.Setenv("IS_RELEASE", "false")
+	t.Setenv("ENV", "prod")
+	t.Setenv("POSTGRES_SSLMODE", "")
+
+	readEnvironment(t)
+
+	assert.Contains(t, buildDSN(), "sslmode=require")
 }
 
 func TestBuildDSN_ExplicitSSLModeWinsOverReleaseDefault(t *testing.T) {

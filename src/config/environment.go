@@ -56,15 +56,22 @@ func ReadEnvironmentVars() {
 	EnvironmentVariables.JWT_SECRET_KEY = os.Getenv("JWT_SECRET_KEY")
 }
 
-// defaultPostgresSSLMode exige TLS em release. O compose de desenvolvimento
-// sobe um Postgres sem TLS, então fora de release o padrão continua disable.
+// defaultPostgresSSLMode exige TLS em produção. O compose de desenvolvimento
+// sobe um Postgres sem TLS, então fora de produção o padrão continua disable.
 // POSTGRES_SSLMODE, quando definido, sempre vence.
 func defaultPostgresSSLMode() string {
-	if EnvironmentVariables.ISRELEASE {
+	if isProduction() {
 		return "require"
 	}
 
 	return "disable"
+}
+
+// isProduction aceita o release explícito ou o ENV=prod que o compose de
+// produção define. O sample traz IS_RELEASE=false, então sem esta segunda
+// checagem o compose de produção cairia no padrão sem TLS.
+func isProduction() bool {
+	return EnvironmentVariables.ISRELEASE || strings.EqualFold(os.Getenv("ENV"), "prod")
 }
 
 // Validate rejeita configurações que não podem subir com segurança. Chamado
