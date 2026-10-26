@@ -203,6 +203,34 @@ func TestUpdateUserHandler_DoesNotBindIsAdmin(t *testing.T) {
 	assert.False(t, received.IsAdmin, "is_admin não pode vir do corpo do update")
 }
 
+// A rota de criação é admin-only, então aceita is_admin explicitamente. O
+// handler só faz o bind: a validação da senha fica no usecase, por isso o
+// payload aqui não precisa de uma senha real.
+func TestCreateUserHandler_BindsAllowedFields(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	var received *entity.EntityUser
+
+	usecase := mocks.NewMockIUsecaseUser(ctrl)
+	usecase.EXPECT().Create(gomock.Any()).
+		DoAndReturn(func(u *entity.EntityUser) error {
+			received = u
+			return nil
+		})
+
+	r := gin.New()
+	r.POST("/user/create", handlers.NewUserHandler(usecase).CreateUserHandler)
+
+	w := do(r, http.MethodPost, "/user/create",
+		`{"name":"Admin","email":"admin@example.com","password":"","is_admin":true,"active":true}`)
+
+	require.Equal(t, http.StatusOK, w.Code)
+	require.NotNil(t, received)
+	assert.Equal(t, "admin@example.com", received.Email)
+	assert.True(t, received.IsAdmin, "a rota de criação é admin-only e pode criar administradores")
+}
+
 // Regressão: DeleteUserHandler exigia o usuário no corpo de um DELETE.
 func TestDeleteUserHandler_UsesPathID(t *testing.T) {
 	ctrl := gomock.NewController(t)
