@@ -34,6 +34,8 @@ func ReadEnvironmentVars() {
 	EnvironmentVariables.POSTGRES_PASSWORD = os.Getenv("POSTGRES_PASSWORD")
 	EnvironmentVariables.POSTGRES_HOST = os.Getenv("POSTGRES_HOST")
 	EnvironmentVariables.POSTGRES_PORT, _ = strconv.Atoi(os.Getenv("POSTGRES_PORT"))
+	EnvironmentVariables.POSTGRES_SSLMODE = getEnvOrDefault("POSTGRES_SSLMODE", defaultPostgresSSLMode())
+	EnvironmentVariables.POSTGRES_SSLROOTCERT = os.Getenv("POSTGRES_SSLROOTCERT")
 
 	EnvironmentVariables.KAFKA_BOOTSTRAP_SERVER = os.Getenv("KAFKA_BOOTSTRAP_SERVER")
 	EnvironmentVariables.KAFKA_CLIENT_ID = os.Getenv("KAFKA_CLIENT_ID")
@@ -52,6 +54,17 @@ func ReadEnvironmentVars() {
 	// Sem valor padrão: um segredo embutido no código permitiria forjar tokens
 	// contra qualquer deployment que esquecesse a variável.
 	EnvironmentVariables.JWT_SECRET_KEY = os.Getenv("JWT_SECRET_KEY")
+}
+
+// defaultPostgresSSLMode exige TLS em release. O compose de desenvolvimento
+// sobe um Postgres sem TLS, então fora de release o padrão continua disable.
+// POSTGRES_SSLMODE, quando definido, sempre vence.
+func defaultPostgresSSLMode() string {
+	if EnvironmentVariables.ISRELEASE {
+		return "require"
+	}
+
+	return "disable"
 }
 
 // Validate rejeita configurações que não podem subir com segurança. Chamado
