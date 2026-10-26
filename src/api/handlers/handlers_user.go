@@ -289,10 +289,13 @@ func MountUsersHandlers(gin *gin.Engine, conn *gorm.DB) {
 	SetAuthMiddleware(conn, group)
 
 	group.GET("/me", userHandlers.GetMeHandler)
-	group.POST("/create", userHandlers.CreateUserHandler)
-	group.PUT("/:id", userHandlers.UpdateUserHandler)
-	group.DELETE("/:id", userHandlers.DeleteUserHandler)
-	group.PUT("/password/:id", userHandlers.UpdatePasswordHandler)
-	group.GET("/list", userHandlers.GetUsersHandler)
-	group.GET("/:id", userHandlers.GetUserHandler)
+
+	// Administração de contas é exclusiva de administradores. O próprio usuário
+	// só acessa /me e troca a própria senha.
+	group.POST("/create", middleware.RequireAdmin(), userHandlers.CreateUserHandler)
+	group.PUT("/:id", middleware.RequireAdmin(), userHandlers.UpdateUserHandler)
+	group.DELETE("/:id", middleware.RequireAdmin(), userHandlers.DeleteUserHandler)
+	group.PUT("/password/:id", middleware.RequireSelfOrAdmin(), userHandlers.UpdatePasswordHandler)
+	group.GET("/list", middleware.RequireAdmin(), userHandlers.GetUsersHandler)
+	group.GET("/:id", middleware.RequireAdmin(), userHandlers.GetUserHandler)
 }

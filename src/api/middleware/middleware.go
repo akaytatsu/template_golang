@@ -3,6 +3,7 @@ package middleware
 import (
 	"app/entity"
 	"net/http"
+	"strconv"
 	"strings"
 
 	usecase_user "app/usecase/user"
@@ -94,4 +95,53 @@ func AdminMiddleware(usercase usecase_user.IUsecaseUser) gin.HandlerFunc {
 		c.Set(ContextUserKey, *user)
 		c.Next()
 	}
+}
+
+// RequireAdmin permite apenas usuários administradores já resolvidos pelo
+// AuthenticatedMiddleware. Diferente de AdminMiddleware, não revalida o token:
+// é pensado para ser montado por rota, depois da autenticação do grupo.
+func RequireAdmin() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, ok := CurrentUser(c)
+		if !ok {
+			abortUnauthorized(c, "Unauthorized")
+			return
+		}
+
+		if !user.IsAdmin {
+			abortForbidden(c)
+			return
+		}
+
+		c.Next()
+	}
+}
+
+// RequireSelfOrAdmin permite acesso ao próprio usuário (path param `id`) ou a
+// administradores. Também pressupõe AuthenticatedMiddleware no grupo.
+func RequireSelfOrAdmin() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, ok := CurrentUser(c)
+		if !ok {
+			abortUnauthorized(c, "Unauthorized")
+			return
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || id <= 0 {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"message": "Invalid user id"})
+			return
+		}
+
+		if user.ID != id && !user.IsAdmin {
+			abortForbidden(c)
+			return
+		}
+
+		c.Next()
+	}
+}
+
+func abortForbidden(c *gin.Context) {
+	c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
 }

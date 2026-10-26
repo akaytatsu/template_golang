@@ -179,3 +179,84 @@ func TestCurrentUser_WithoutMiddleware(t *testing.T) {
 
 	assert.False(t, ok)
 }
+
+// runWithUser monta /user/:id com o usuário já colocado no contexto (como o
+// AuthenticatedMiddleware faria) e o middleware de autorização sob teste.
+func runWithUser(t *testing.T, user *entity.EntityUser, path string, mw gin.HandlerFunc) (*httptest.ResponseRecorder, bool) {
+	t.Helper()
+
+	reached := false
+
+	r := gin.New()
+
+	handlers := make([]gin.HandlerFunc, 0, 3)
+	if user != nil {
+		handlers = append(handlers, func(c *gin.Context) {
+			c.Set(middleware.ContextUserKey, *user)
+		})
+	}
+
+	handlers = append(handlers, mw, func(c *gin.Context) {
+		reached = true
+		c.Status(http.StatusOK)
+	})
+
+	r.GET("/user/:id", handlers...)
+
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, path, nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	return w, reached
+}
+
+// Regressão: /api/user só tinha autenticação, então qualquer usuário logado
+// podia administrar outras contas.
+func TestRequireAdmin_RejectsNonAdmin(t *testing.T) {
+	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/2", middleware.RequireAdmin())
+
+	assert.Equal(t, http.StatusForbidden, w.Code)
+	assert.False(t, reached, "handler administrativo não deve executar")
+}
+
+func TestRequireAdmin_AllowsAdmin(t *testing.T) {
+	w, reached := runWithUser(t, &entity.EntityUser{ID: 1, IsAdmin: true}, "/user/2", middleware.RequireAdmin())
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.True(t, reached)
+}
+
+func TestRequireAdmin_WithoutAuthenticatedUser(t *testing.T) {
+	w, reached := runWithUser(t, nil, "/user/2", middleware.RequireAdmin())
+
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.False(t, reached)
+}
+
+func TestRequireSelfOrAdmin_AllowsSelf(t *testing.T) {
+	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/2", middleware.RequireSelfOrAdmin())
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.True(t, reached)
+}
+
+func TestRequireSelfOrAdmin_AllowsAdminForAnotherUser(t *testing.T) {
+	w, reached := runWithUser(t, &entity.EntityUser{ID: 1, IsAdmin: true}, "/user/2", middleware.RequireSelfOrAdmin())
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.True(t, reached)
+}
+
+func TestRequireSelfOrAdmin_RejectsAnotherUser(t *testing.T) {
+	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/3", middleware.RequireSelfOrAdmin())
+
+	assert.Equal(t, http.StatusForbidden, w.Code)
+	assert.False(t, reached)
+}
+
+func TestRequireSelfOrAdmin_RejectsInvalidID(t *testing.T) {
+	w, reached := runWithUser(t, &entity.EntityUser{ID: 2}, "/user/abc", middleware.RequireSelfOrAdmin())
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.False(t, reached)
+}
