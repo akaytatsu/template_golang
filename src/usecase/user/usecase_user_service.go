@@ -21,6 +21,10 @@ func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUs
 		return nil, err
 	}
 
+	if user == nil || !user.Active {
+		return nil, entity.ErrInvalidCredentials
+	}
+
 	err = user.ValidatePassword(password)
 	if err != nil {
 		return nil, err
@@ -77,6 +81,14 @@ func (u *UseCaseUser) GetUserByToken(token string) (*entity.EntityUser, error) {
 	user, err := u.repo.GetByID(claims.ID)
 	if err != nil {
 		return nil, err
+	}
+
+	if user == nil {
+		return nil, gorm.ErrRecordNotFound
+	}
+
+	if !user.Active {
+		return nil, entity.ErrInactiveUser
 	}
 
 	return user, nil

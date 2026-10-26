@@ -15,6 +15,11 @@ var (
 	ErrInvalidToken = errors.New("invalid token")
 	// ErrInvalidClaims indica um token válido cujas claims não são SignedDetails.
 	ErrInvalidClaims = errors.New("invalid token claims")
+	// ErrInvalidCredentials cobre e-mail inexistente e senha errada. Devolver o
+	// mesmo erro para os dois casos evita enumerar contas no login.
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	// ErrInactiveUser indica uma conta desativada; tokens dela param de valer.
+	ErrInactiveUser = errors.New("user is inactive")
 )
 
 // signingMethod é o único algoritmo aceito na validação de tokens. Restringir

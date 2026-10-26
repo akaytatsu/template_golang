@@ -44,6 +44,8 @@ func httpStatusFor(err error) int {
 		return http.StatusNotFound
 	case errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
 		return http.StatusUnauthorized
+	case errors.Is(err, entity.ErrInvalidCredentials), errors.Is(err, entity.ErrInactiveUser):
+		return http.StatusUnauthorized
 	case errors.Is(err, entity.ErrInvalidToken), errors.Is(err, entity.ErrInvalidClaims):
 		return http.StatusUnauthorized
 	default:
