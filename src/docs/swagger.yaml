@@ -17,7 +17,7 @@ definitions:
         type: string
       password:
         maxLength: 120
-        minLength: 4
+        minLength: 8
         type: string
       updated_at:
         type: string
@@ -25,6 +25,19 @@ definitions:
     - email
     - name
     - password
+    type: object
+  handlers.CreateUserData:
+    properties:
+      active:
+        type: boolean
+      email:
+        type: string
+      is_admin:
+        type: boolean
+      name:
+        type: string
+      password:
+        type: string
     type: object
   handlers.PaginationResponse:
     properties:
@@ -37,6 +50,17 @@ definitions:
         type: integer
       total_registers:
         type: integer
+    type: object
+  handlers.UpdateUserData:
+    properties:
+      active:
+        type: boolean
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
     type: object
 info:
   contact: {}
@@ -126,10 +150,10 @@ paths:
         type: integer
       - description: User
         in: body
-        name: entity.EntityUser
+        name: userData
         required: true
         schema:
-          $ref: '#/definitions/entity.EntityUser'
+          $ref: '#/definitions/handlers.UpdateUserData'
       produces:
       - application/json
       responses:
@@ -150,10 +174,10 @@ paths:
       parameters:
       - description: User
         in: body
-        name: entity.EntityUser
+        name: userData
         required: true
         schema:
-          $ref: '#/definitions/entity.EntityUser'
+          $ref: '#/definitions/handlers.CreateUserData'
       produces:
       - application/json
       responses:
