@@ -57,6 +57,7 @@ func TestValidateRawPassword(t *testing.T) {
 	assert.NoError(t, entity.ValidateRawPassword("senha-ok"))
 	assert.Error(t, entity.ValidateRawPassword(""))
 	assert.Error(t, entity.ValidateRawPassword("abc"))
+	assert.Error(t, entity.ValidateRawPassword("1234567"), "7 caracteres ainda é curto")
 	assert.Error(t, entity.ValidateRawPassword(string(make([]byte, 121))))
 }
 

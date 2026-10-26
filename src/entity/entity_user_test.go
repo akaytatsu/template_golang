@@ -78,9 +78,10 @@ func TestEntityUser_UpdatePasswordRejectsInvalid(t *testing.T) {
 	user := entity.EntityUser{Password: "senhaAntiga"}
 
 	for name, newPassword := range map[string]string{
-		"vazia": "",
-		"curta": "abc",
-		"longa": string(make([]byte, 121)),
+		"vazia":           "",
+		"curta":           "abc",
+		"sete caracteres": "1234567",
+		"longa":           string(make([]byte, 121)),
 	} {
 		t.Run(name, func(t *testing.T) {
 			assert.Error(t, user.UpdatePassword(newPassword))

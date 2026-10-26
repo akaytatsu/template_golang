@@ -21,7 +21,7 @@ var validate *validator.Validate = validator.New()
 // A validação é feita antes do bcrypt: checar o hash (sempre 60 caracteres)
 // não diria nada sobre a senha que o usuário escolheu.
 func ValidateRawPassword(raw string) error {
-	return validate.Var(raw, "required,min=4,max=120")
+	return validate.Var(raw, "required,min=8,max=120")
 }
 
 // GetStructError traduz um erro de validação numa lista de campos com problema.
