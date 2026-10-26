@@ -51,6 +51,10 @@ func (u *UseCaseUser) Update(user *entity.EntityUser) error {
 		return gorm.ErrRecordNotFound
 	}
 
+	// IsAdmin não é editável pelo update. Preservar o valor atual também evita
+	// que o Save zere o privilégio de um administrador.
+	user.IsAdmin = current.IsAdmin
+
 	if user.Password == "" {
 		user.Password = current.Password
 	} else if err := user.UpdatePassword(user.Password); err != nil {

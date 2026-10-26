@@ -173,6 +173,32 @@ func TestUpdateUserHandler_UsesPathID(t *testing.T) {
 	assert.Equal(t, 42, received.ID, "o id tem de vir do path param, não ser 0")
 }
 
+// Regressão de mass assignment: o corpo era ligado direto em EntityUser, então
+// um cliente conseguia enviar is_admin e promover a própria conta.
+func TestUpdateUserHandler_DoesNotBindIsAdmin(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	var received *entity.EntityUser
+
+	usecase := mocks.NewMockIUsecaseUser(ctrl)
+	usecase.EXPECT().Update(gomock.Any()).
+		DoAndReturn(func(u *entity.EntityUser) error {
+			received = u
+			return nil
+		})
+
+	r := gin.New()
+	r.PUT("/user/:id", handlers.NewUserHandler(usecase).UpdateUserHandler)
+
+	w := do(r, http.MethodPut, "/user/42",
+		`{"name":"Novo","email":"novo@example.com","is_admin":true,"active":true}`)
+
+	require.Equal(t, http.StatusOK, w.Code)
+	require.NotNil(t, received)
+	assert.False(t, received.IsAdmin, "is_admin não pode vir do corpo do update")
+}
+
 // Regressão: DeleteUserHandler exigia o usuário no corpo de um DELETE.
 func TestDeleteUserHandler_UsesPathID(t *testing.T) {
 	ctrl := gomock.NewController(t)

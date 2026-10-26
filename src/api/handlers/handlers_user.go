@@ -24,6 +24,25 @@ type UpdateUserPasswordData struct {
 	ConfirmPassword string `json:"confirmPassword"`
 }
 
+// CreateUserData é o payload aceito na criação. Não é entity.EntityUser para
+// que o cliente só consiga definir os campos previstos aqui.
+type CreateUserData struct {
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	IsAdmin  bool   `json:"is_admin"`
+	Active   bool   `json:"active"`
+}
+
+// UpdateUserData é o payload aceito no update. IsAdmin de propósito não está
+// aqui: o campo não pode ser alterado pelo corpo da requisição.
+type UpdateUserData struct {
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Active   bool   `json:"active"`
+}
+
 type UserHandlers struct {
 	UsecaseUser usecase_user.IUsecaseUser
 }
@@ -90,14 +109,22 @@ func (h UserHandlers) GetMeHandler(c *gin.Context) {
 // @Accept  json
 // @Produce  json
 // @Security ApiKeyAuth
-// @Param entity.EntityUser body entity.EntityUser true "User"
+// @Param userData body handlers.CreateUserData true "User"
 // @Success 200 {object} entity.EntityUser "success"
 // @Router /api/user/create [post]
 func (h UserHandlers) CreateUserHandler(c *gin.Context) {
-	var entityUser entity.EntityUser
+	var userData CreateUserData
 
-	if handleBindError(c, c.ShouldBindJSON(&entityUser)) {
+	if handleBindError(c, c.ShouldBindJSON(&userData)) {
 		return
+	}
+
+	entityUser := entity.EntityUser{
+		Name:     userData.Name,
+		Email:    userData.Email,
+		Password: userData.Password,
+		IsAdmin:  userData.IsAdmin,
+		Active:   userData.Active,
 	}
 
 	err := h.UsecaseUser.Create(&entityUser)
@@ -116,7 +143,7 @@ func (h UserHandlers) CreateUserHandler(c *gin.Context) {
 // @Produce  json
 // @Security ApiKeyAuth
 // @Param id path int true "User ID"
-// @Param entity.EntityUser body entity.EntityUser true "User"
+// @Param userData body handlers.UpdateUserData true "User"
 // @Success 200 {object} entity.EntityUser "success"
 // @Router /api/user/{id} [put]
 func (h UserHandlers) UpdateUserHandler(c *gin.Context) {
@@ -128,14 +155,20 @@ func (h UserHandlers) UpdateUserHandler(c *gin.Context) {
 		return
 	}
 
-	var entityUser entity.EntityUser
+	var userData UpdateUserData
 
-	if handleBindError(c, c.ShouldBindJSON(&entityUser)) {
+	if handleBindError(c, c.ShouldBindJSON(&userData)) {
 		return
 	}
 
-	// Depois do bind: o id da rota é a fonte da verdade, não o corpo.
-	entityUser.ID = id
+	// O id da rota é a fonte da verdade; IsAdmin não vem do corpo.
+	entityUser := entity.EntityUser{
+		ID:       id,
+		Name:     userData.Name,
+		Email:    userData.Email,
+		Password: userData.Password,
+		Active:   userData.Active,
+	}
 
 	err = h.UsecaseUser.Update(&entityUser)
 

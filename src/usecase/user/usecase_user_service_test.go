@@ -213,6 +213,38 @@ func TestUsecaseUser_UpdateHashesProvidedPassword(t *testing.T) {
 	assert.NoError(t, persisted.ValidatePassword("senhaNova123"))
 }
 
+// Mass assignment: mesmo que um EntityUser chegue com IsAdmin=true, o update
+// mantém o privilégio atual do registro.
+func TestUsecaseUser_UpdatePreservesCurrentIsAdmin(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	var persisted *entity.EntityUser
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByID(1).Return(&entity.EntityUser{
+		ID:       1,
+		Password: "hash-atual",
+		IsAdmin:  false,
+	}, nil)
+	mockUserRepo.EXPECT().UpdateUser(gomock.Any()).
+		DoAndReturn(func(u *entity.EntityUser) error {
+			persisted = u
+			return nil
+		})
+
+	err := usecase_user.NewService(mockUserRepo).Update(&entity.EntityUser{
+		ID:      1,
+		Name:    "Nome",
+		Email:   "novo@example.com",
+		IsAdmin: true,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, persisted)
+
+	assert.False(t, persisted.IsAdmin, "update não pode promover o usuário")
+}
+
 func TestUsecaseUser_GetUserByTokenPropagatesRepoError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
