@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-	"gorm.io/gorm"
 )
 
 func init() {
@@ -72,23 +71,26 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, w.Code)
 	})
 
-	t.Run("usuario inexistente devolve 404", func(t *testing.T) {
+	// Regressão de enumeração: e-mail inexistente devolvia 404 e senha errada
+	// 401, o que permitia descobrir quais contas existem.
+	t.Run("usuario inexistente devolve 401", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
 		usecase := mocks.NewMockIUsecaseUser(ctrl)
 		usecase.EXPECT().LoginUser("nao@existe.com", "x").
-			Return(nil, gorm.ErrRecordNotFound)
+			Return(nil, entity.ErrInvalidCredentials)
 
 		r := gin.New()
 		r.POST("/login", handlers.NewUserHandler(usecase).LoginHandler)
 
 		w := do(r, http.MethodPost, "/login", `{"email":"nao@existe.com","password":"x"}`)
 
-		assert.Equal(t, http.StatusNotFound, w.Code)
+		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.NotContains(t, w.Body.String(), "record not found")
 	})
 
-	t.Run("erro inesperado devolve 500", func(t *testing.T) {
+	t.Run("erro inesperado devolve 500 sem vazar detalhe", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
@@ -101,6 +103,8 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 		w := do(r, http.MethodPost, "/login", `{"email":"a@b.com","password":"x"}`)
 
 		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.NotContains(t, w.Body.String(), "boom",
+			"o corpo do 500 não pode expor o erro interno")
 	})
 }
 
@@ -171,6 +175,60 @@ func TestUpdateUserHandler_UsesPathID(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 	require.NotNil(t, received)
 	assert.Equal(t, 42, received.ID, "o id tem de vir do path param, não ser 0")
+}
+
+// Regressão de mass assignment: o corpo era ligado direto em EntityUser, então
+// um cliente conseguia enviar is_admin e promover a própria conta.
+func TestUpdateUserHandler_DoesNotBindIsAdmin(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	var received *entity.EntityUser
+
+	usecase := mocks.NewMockIUsecaseUser(ctrl)
+	usecase.EXPECT().Update(gomock.Any()).
+		DoAndReturn(func(u *entity.EntityUser) error {
+			received = u
+			return nil
+		})
+
+	r := gin.New()
+	r.PUT("/user/:id", handlers.NewUserHandler(usecase).UpdateUserHandler)
+
+	w := do(r, http.MethodPut, "/user/42",
+		`{"name":"Novo","email":"novo@example.com","is_admin":true,"active":true}`)
+
+	require.Equal(t, http.StatusOK, w.Code)
+	require.NotNil(t, received)
+	assert.False(t, received.IsAdmin, "is_admin não pode vir do corpo do update")
+}
+
+// A rota de criação é admin-only, então aceita is_admin explicitamente. O
+// handler só faz o bind: a validação da senha fica no usecase, por isso o
+// payload aqui não precisa de uma senha real.
+func TestCreateUserHandler_BindsAllowedFields(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	var received *entity.EntityUser
+
+	usecase := mocks.NewMockIUsecaseUser(ctrl)
+	usecase.EXPECT().Create(gomock.Any()).
+		DoAndReturn(func(u *entity.EntityUser) error {
+			received = u
+			return nil
+		})
+
+	r := gin.New()
+	r.POST("/user/create", handlers.NewUserHandler(usecase).CreateUserHandler)
+
+	w := do(r, http.MethodPost, "/user/create",
+		`{"name":"Admin","email":"admin@example.com","password":"","is_admin":true,"active":true}`)
+
+	require.Equal(t, http.StatusOK, w.Code)
+	require.NotNil(t, received)
+	assert.Equal(t, "admin@example.com", received.Email)
+	assert.True(t, received.IsAdmin, "a rota de criação é admin-only e pode criar administradores")
 }
 
 // Regressão: DeleteUserHandler exigia o usuário no corpo de um DELETE.

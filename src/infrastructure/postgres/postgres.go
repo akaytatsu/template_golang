@@ -27,18 +27,29 @@ func Migrations() error {
 	return db.AutoMigrate(&entity.EntityUser{})
 }
 
-func conn() *gorm.DB {
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%d sslmode=disable",
+// buildDSN monta a string de conexão. O sslmode vem da configuração: sem TLS
+// configurável, credenciais e dados trafegariam em claro fora do host local.
+func buildDSN() string {
+	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%d sslmode=%s",
 		config.EnvironmentVariables.POSTGRES_HOST,
 		config.EnvironmentVariables.POSTGRES_USER,
 		config.EnvironmentVariables.POSTGRES_PASSWORD,
 		config.EnvironmentVariables.POSTGRES_DB,
 		config.EnvironmentVariables.POSTGRES_PORT,
+		config.EnvironmentVariables.POSTGRES_SSLMODE,
 	)
 
+	if rootCert := config.EnvironmentVariables.POSTGRES_SSLROOTCERT; rootCert != "" {
+		dsn += fmt.Sprintf(" sslrootcert=%s", rootCert)
+	}
+
+	return dsn
+}
+
+func conn() *gorm.DB {
 	// Configurar logger do GORM baseado na variável de ambiente
 	gormLogger := custom_logger.NewGormLogger(config.EnvironmentVariables.GormLogLevel)
-	conn, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+	conn, err := gorm.Open(postgres.Open(buildDSN()), &gorm.Config{
 		Logger: gormLogger,
 	})
 	if err != nil {

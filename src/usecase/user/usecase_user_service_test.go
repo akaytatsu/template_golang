@@ -1,6 +1,7 @@
 package usecase_user_test
 
 import (
+	"app/config"
 	"app/entity"
 	"app/mocks"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+	"gorm.io/gorm"
 )
 
 func TestUsecaseUser_LoginUser(t *testing.T) {
@@ -25,11 +27,69 @@ func TestUsecaseUser_LoginUser(t *testing.T) {
 	mockUserRepo.EXPECT().GetByMail(gomock.Any()).Return(&entity.EntityUser{
 		Email:    "mailer@mailer.com",
 		Password: password,
+		Active:   true,
 	}, nil)
 
 	_, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "password33")
 
 	assert.Nil(t, err)
+}
+
+// Regressão: a flag Active existia mas nunca era checada, então uma conta
+// desativada continuava autenticando.
+func TestUsecaseUser_LoginUserRejectsInactive(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	password, err := entity.GeneratePassword("password33")
+	require.NoError(t, err)
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByMail(gomock.Any()).Return(&entity.EntityUser{
+		Email:    "mailer@mailer.com",
+		Password: password,
+		Active:   false,
+	}, nil)
+
+	user, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "password33")
+
+	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	assert.Nil(t, user)
+}
+
+// Enumeração de contas: e-mail inexistente vira o mesmo erro de credencial
+// inválida usado para senha errada.
+func TestUsecaseUser_LoginUserUnknownEmailIsInvalidCredentials(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByMail("nao@existe.com").Return(nil, gorm.ErrRecordNotFound)
+
+	user, err := usecase_user.NewService(mockUserRepo).LoginUser("nao@existe.com", "errada")
+
+	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	assert.Nil(t, user)
+}
+
+func TestUsecaseUser_LoginUserWrongPasswordIsInvalidCredentials(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	password, err := entity.GeneratePassword("password33")
+	require.NoError(t, err)
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByMail("mailer@mailer.com").Return(&entity.EntityUser{
+		Email:    "mailer@mailer.com",
+		Password: password,
+		Active:   true,
+	}, nil)
+
+	user, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "errada")
+
+	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	assert.Nil(t, user)
 }
 
 func TestUsecaseUser_CreateUser(t *testing.T) {
@@ -211,6 +271,79 @@ func TestUsecaseUser_UpdateHashesProvidedPassword(t *testing.T) {
 
 	assert.NotEqual(t, "senhaNova123", persisted.Password, "senha não pode ir em texto puro para o banco")
 	assert.NoError(t, persisted.ValidatePassword("senhaNova123"))
+}
+
+// Mass assignment: mesmo que um EntityUser chegue com IsAdmin=true, o update
+// mantém o privilégio atual do registro.
+func TestUsecaseUser_UpdatePreservesCurrentIsAdmin(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	var persisted *entity.EntityUser
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByID(1).Return(&entity.EntityUser{
+		ID:       1,
+		Password: "hash-atual",
+		IsAdmin:  false,
+	}, nil)
+	mockUserRepo.EXPECT().UpdateUser(gomock.Any()).
+		DoAndReturn(func(u *entity.EntityUser) error {
+			persisted = u
+			return nil
+		})
+
+	err := usecase_user.NewService(mockUserRepo).Update(&entity.EntityUser{
+		ID:      1,
+		Name:    "Nome",
+		Email:   "novo@example.com",
+		IsAdmin: true,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, persisted)
+
+	assert.False(t, persisted.IsAdmin, "update não pode promover o usuário")
+}
+
+func TestUsecaseUser_GetUserByTokenRejectsInactive(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	config.EnvironmentVariables.JWT_SECRET_KEY = "chave-de-teste"
+
+	userWithToken := entity.EntityUser{ID: 1}
+
+	token, _, err := userWithToken.JWTTokenGenerator()
+	require.NoError(t, err)
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByID(1).Return(&entity.EntityUser{ID: 1, Active: false}, nil)
+
+	user, err := usecase_user.NewService(mockUserRepo).GetUserByToken(token)
+
+	assert.ErrorIs(t, err, entity.ErrInactiveUser)
+	assert.Nil(t, user)
+}
+
+func TestUsecaseUser_GetUserByTokenAllowsActive(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	config.EnvironmentVariables.JWT_SECRET_KEY = "chave-de-teste"
+
+	userWithToken := entity.EntityUser{ID: 1}
+
+	token, _, err := userWithToken.JWTTokenGenerator()
+	require.NoError(t, err)
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByID(1).Return(&entity.EntityUser{ID: 1, Active: true}, nil)
+
+	user, err := usecase_user.NewService(mockUserRepo).GetUserByToken(token)
+
+	require.NoError(t, err)
+	require.NotNil(t, user)
+	assert.Equal(t, 1, user.ID)
 }
 
 func TestUsecaseUser_GetUserByTokenPropagatesRepoError(t *testing.T) {

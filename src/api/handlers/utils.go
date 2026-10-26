@@ -44,6 +44,8 @@ func httpStatusFor(err error) int {
 		return http.StatusNotFound
 	case errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
 		return http.StatusUnauthorized
+	case errors.Is(err, entity.ErrInvalidCredentials), errors.Is(err, entity.ErrInactiveUser):
+		return http.StatusUnauthorized
 	case errors.Is(err, entity.ErrInvalidToken), errors.Is(err, entity.ErrInvalidClaims):
 		return http.StatusUnauthorized
 	default:
@@ -58,6 +60,12 @@ func handleError(c *gin.Context, err error) bool {
 
 	status := httpStatusFor(err)
 	body := gin.H{"error": err.Error()}
+
+	// Erro 500 não pode devolver o texto cru do banco/biblioteca: ele revela
+	// detalhes internos e, às vezes, dados da requisição.
+	if status == http.StatusInternalServerError {
+		body["error"] = "internal server error"
+	}
 
 	// Em erro de validação, devolve também o detalhe por campo.
 	if fields := entity.GetStructError(err); len(fields) > 0 {

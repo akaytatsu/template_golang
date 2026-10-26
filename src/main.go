@@ -42,6 +42,10 @@ func main() {
 func run() error {
 	config.ReadEnvironmentVars()
 
+	if err := config.EnvironmentVariables.Validate(); err != nil {
+		return fmt.Errorf("configuração inválida: %w", err)
+	}
+
 	// Cancelado em SIGINT/SIGTERM para permitir o shutdown ordenado.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

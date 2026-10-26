@@ -68,11 +68,11 @@
                 "parameters": [
                     {
                         "description": "User",
-                        "name": "entity.EntityUser",
+                        "name": "userData",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/entity.EntityUser"
+                            "$ref": "#/definitions/handlers.CreateUserData"
                         }
                     }
                 ],
@@ -277,11 +277,11 @@
                     },
                     {
                         "description": "User",
-                        "name": "entity.EntityUser",
+                        "name": "userData",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/entity.EntityUser"
+                            "$ref": "#/definitions/handlers.UpdateUserData"
                         }
                     }
                 ],
@@ -363,9 +363,29 @@
                 "password": {
                     "type": "string",
                     "maxLength": 120,
-                    "minLength": 4
+                    "minLength": 8
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.CreateUserData": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "is_admin": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "password": {
                     "type": "string"
                 }
             }
@@ -385,6 +405,23 @@
                 },
                 "total_registers": {
                     "type": "integer"
+                }
+            }
+        },
+        "handlers.UpdateUserData": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
                 }
             }
         }

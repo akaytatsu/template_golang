@@ -5,11 +5,13 @@ type EnvironmentVars struct {
 	GinMode      string
 	GormLogLevel string
 
-	POSTGRES_DB       string
-	POSTGRES_USER     string
-	POSTGRES_PASSWORD string
-	POSTGRES_HOST     string
-	POSTGRES_PORT     int
+	POSTGRES_DB          string
+	POSTGRES_USER        string
+	POSTGRES_PASSWORD    string
+	POSTGRES_HOST        string
+	POSTGRES_PORT        int
+	POSTGRES_SSLMODE     string
+	POSTGRES_SSLROOTCERT string
 
 	KAFKA_BOOTSTRAP_SERVER string
 	KAFKA_CLIENT_ID        string

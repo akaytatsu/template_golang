@@ -4,6 +4,7 @@ import (
 	"app/entity"
 	"errors"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
@@ -18,11 +19,25 @@ func NewService(repository IRepositoryUser) *UseCaseUser {
 func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUser, error) {
 	user, err := u.repo.GetByMail(email)
 	if err != nil {
+		// E-mail inexistente e senha errada precisam produzir a mesma resposta,
+		// senão dá para enumerar contas pelo status do login.
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, entity.ErrInvalidCredentials
+		}
+
 		return nil, err
+	}
+
+	if user == nil || !user.Active {
+		return nil, entity.ErrInvalidCredentials
 	}
 
 	err = user.ValidatePassword(password)
 	if err != nil {
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, entity.ErrInvalidCredentials
+		}
+
 		return nil, err
 	}
 
@@ -51,6 +66,10 @@ func (u *UseCaseUser) Update(user *entity.EntityUser) error {
 		return gorm.ErrRecordNotFound
 	}
 
+	// IsAdmin não é editável pelo update. Preservar o valor atual também evita
+	// que o Save zere o privilégio de um administrador.
+	user.IsAdmin = current.IsAdmin
+
 	if user.Password == "" {
 		user.Password = current.Password
 	} else if err := user.UpdatePassword(user.Password); err != nil {
@@ -73,6 +92,14 @@ func (u *UseCaseUser) GetUserByToken(token string) (*entity.EntityUser, error) {
 	user, err := u.repo.GetByID(claims.ID)
 	if err != nil {
 		return nil, err
+	}
+
+	if user == nil {
+		return nil, gorm.ErrRecordNotFound
+	}
+
+	if !user.Active {
+		return nil, entity.ErrInactiveUser
 	}
 
 	return user, nil

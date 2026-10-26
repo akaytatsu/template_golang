@@ -6,8 +6,8 @@ This is a Go template project implementing **Clean Architecture** principles for
 
 ## Go Version
 
-- **Required:** Go 1.27.1+
-- **Docker image:** `golang:1.27.1-bookworm`
+- **Required:** Go 1.27.3+
+- **Docker image:** `golang:1.27.3-bookworm`
 - Pinned for the host in `mise.toml`; keep it in sync with `src/go.mod`, `src/Dockerfile` and `src/Dockerfile-dev`.
 
 ## Key Commands
@@ -125,7 +125,7 @@ Kafka roda em modo **KRaft** — não há serviço ZooKeeper. O `db` persiste em
 
 - Formatter: `gofumpt` (stricter gofmt)
 - Imports: `goimports`
-- Linter: `golangci-lint` v2.13.2 (config: `src/.golangci.yml`) — o binário precisa ser compilado com Go >= a versão do `go.mod`, senão recusa a config
+- Linter: `golangci-lint` v2.15.0 (config: `src/.golangci.yml`) — o binário precisa ser compilado com Go >= a versão do `go.mod`, senão recusa a config. v2.13.2 não consegue ler o export data do Go 1.27.3.
 - Formatter local: `gofumpt` v0.11.0. Use `make lint` (que roda `golangci-lint fmt`) — a convenção de imports do projeto mantém `app/...` no mesmo grupo da stdlib
 - Rode `make install_deps` após trocar a versão do Go, para recompilar as ferramentas
 - Linters enabled: bodyclose, gocritic, gosec, misspell, noctx, nolintlint, rowserrcheck, sqlclosecheck, staticcheck, tparallel, whitespace

@@ -79,11 +79,11 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "User",
-                        "name": "entity.EntityUser",
+                        "name": "userData",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/entity.EntityUser"
+                            "$ref": "#/definitions/handlers.CreateUserData"
                         }
                     }
                 ],
@@ -288,11 +288,11 @@ const docTemplate = `{
                     },
                     {
                         "description": "User",
-                        "name": "entity.EntityUser",
+                        "name": "userData",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/entity.EntityUser"
+                            "$ref": "#/definitions/handlers.UpdateUserData"
                         }
                     }
                 ],
@@ -374,9 +374,29 @@ const docTemplate = `{
                 "password": {
                     "type": "string",
                     "maxLength": 120,
-                    "minLength": 4
+                    "minLength": 8
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.CreateUserData": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "is_admin": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "password": {
                     "type": "string"
                 }
             }
@@ -396,6 +416,23 @@ const docTemplate = `{
                 },
                 "total_registers": {
                     "type": "integer"
+                }
+            }
+        },
+        "handlers.UpdateUserData": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
                 }
             }
         }
