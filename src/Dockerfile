@@ -2,7 +2,7 @@
 # STAGE 1: Builder
 # ============================================================================
 # syntax=docker/dockerfile:1
-FROM golang:1.27.3-forky AS builder
+FROM golang:1.27.3-trixie AS builder
 
 # Environment variables for build
 ENV CGO_ENABLED=1 \
@@ -59,7 +59,7 @@ RUN mkdir -p /tmp && chmod 1777 /tmp
 # ============================================================================
 # STAGE 2: Final Runtime Image (Distroless)
 # ============================================================================
-FROM gcr.io/distroless/base-debian12:nonroot
+FROM gcr.io/distroless/base-debian13:nonroot
 
 # Security: Run as non-root user (distroless nonroot = UID 65532)
 USER nonroot:nonroot
