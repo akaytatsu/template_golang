@@ -54,7 +54,7 @@ init: _ensure_env ## Prepara o projeto (cria src/.env e instala o gopls)
 install_deps: ## Instala as ferramentas de lint/format/hot-reload no host
 	@echo "Installing dependencies..."
 	go install mvdan.cc/gofumpt@v0.11.0
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 	go install github.com/air-verse/air@v1.67.4
 
 # ============================================================================

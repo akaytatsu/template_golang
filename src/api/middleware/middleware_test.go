@@ -211,12 +211,12 @@ func runWithUser(t *testing.T, user *entity.EntityUser, path string, mw gin.Hand
 }
 
 // Regressão: /api/user só tinha autenticação, então qualquer usuário logado
-// podia administrar outras contas.
+// podia gerenciar outras contas.
 func TestRequireAdmin_RejectsNonAdmin(t *testing.T) {
 	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/2", middleware.RequireAdmin())
 
 	assert.Equal(t, http.StatusForbidden, w.Code)
-	assert.False(t, reached, "handler administrativo não deve executar")
+	assert.False(t, reached, "handler restrito não deve executar")
 }
 
 func TestRequireAdmin_AllowsAdmin(t *testing.T) {
