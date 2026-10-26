@@ -6,8 +6,8 @@ This is a Go template project implementing **Clean Architecture** principles for
 
 ## Go Version
 
-- **Required:** Go 1.27.1+
-- **Docker image:** `golang:1.27.1-bookworm`
+- **Required:** Go 1.27.3+
+- **Docker image:** `golang:1.27.3-bookworm`
 - Pinned for the host in `mise.toml`; keep it in sync with `src/go.mod`, `src/Dockerfile` and `src/Dockerfile-dev`.
 
 ## Key Commands

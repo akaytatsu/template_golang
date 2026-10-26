@@ -1,6 +1,6 @@
 module app
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/confluentinc/confluent-kafka-go/v2 v2.15.0
