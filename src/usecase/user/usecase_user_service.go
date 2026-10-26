@@ -4,6 +4,7 @@ import (
 	"app/entity"
 	"errors"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
@@ -18,6 +19,12 @@ func NewService(repository IRepositoryUser) *UseCaseUser {
 func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUser, error) {
 	user, err := u.repo.GetByMail(email)
 	if err != nil {
+		// E-mail inexistente e senha errada precisam produzir a mesma resposta,
+		// senão dá para enumerar contas pelo status do login.
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, entity.ErrInvalidCredentials
+		}
+
 		return nil, err
 	}
 
@@ -27,6 +34,10 @@ func (u *UseCaseUser) LoginUser(email string, password string) (*entity.EntityUs
 
 	err = user.ValidatePassword(password)
 	if err != nil {
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, entity.ErrInvalidCredentials
+		}
+
 		return nil, err
 	}
 

@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-	"gorm.io/gorm"
 )
 
 func init() {
@@ -72,23 +71,26 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, w.Code)
 	})
 
-	t.Run("usuario inexistente devolve 404", func(t *testing.T) {
+	// Regressão de enumeração: e-mail inexistente devolvia 404 e senha errada
+	// 401, o que permitia descobrir quais contas existem.
+	t.Run("usuario inexistente devolve 401", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
 		usecase := mocks.NewMockIUsecaseUser(ctrl)
 		usecase.EXPECT().LoginUser("nao@existe.com", "x").
-			Return(nil, gorm.ErrRecordNotFound)
+			Return(nil, entity.ErrInvalidCredentials)
 
 		r := gin.New()
 		r.POST("/login", handlers.NewUserHandler(usecase).LoginHandler)
 
 		w := do(r, http.MethodPost, "/login", `{"email":"nao@existe.com","password":"x"}`)
 
-		assert.Equal(t, http.StatusNotFound, w.Code)
+		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.NotContains(t, w.Body.String(), "record not found")
 	})
 
-	t.Run("erro inesperado devolve 500", func(t *testing.T) {
+	t.Run("erro inesperado devolve 500 sem vazar detalhe", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
@@ -101,6 +103,8 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 		w := do(r, http.MethodPost, "/login", `{"email":"a@b.com","password":"x"}`)
 
 		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.NotContains(t, w.Body.String(), "boom",
+			"o corpo do 500 não pode expor o erro interno")
 	})
 }
 

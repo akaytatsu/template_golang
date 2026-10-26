@@ -61,6 +61,12 @@ func handleError(c *gin.Context, err error) bool {
 	status := httpStatusFor(err)
 	body := gin.H{"error": err.Error()}
 
+	// Erro 500 não pode devolver o texto cru do banco/biblioteca: ele revela
+	// detalhes internos e, às vezes, dados da requisição.
+	if status == http.StatusInternalServerError {
+		body["error"] = "internal server error"
+	}
+
 	// Em erro de validação, devolve também o detalhe por campo.
 	if fields := entity.GetStructError(err); len(fields) > 0 {
 		body["fields"] = fields

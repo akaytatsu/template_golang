@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+	"gorm.io/gorm"
 )
 
 func TestUsecaseUser_LoginUser(t *testing.T) {
@@ -51,6 +52,41 @@ func TestUsecaseUser_LoginUserRejectsInactive(t *testing.T) {
 	}, nil)
 
 	user, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "password33")
+
+	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	assert.Nil(t, user)
+}
+
+// Enumeração de contas: e-mail inexistente vira o mesmo erro de credencial
+// inválida usado para senha errada.
+func TestUsecaseUser_LoginUserUnknownEmailIsInvalidCredentials(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByMail("nao@existe.com").Return(nil, gorm.ErrRecordNotFound)
+
+	user, err := usecase_user.NewService(mockUserRepo).LoginUser("nao@existe.com", "errada")
+
+	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	assert.Nil(t, user)
+}
+
+func TestUsecaseUser_LoginUserWrongPasswordIsInvalidCredentials(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	password, err := entity.GeneratePassword("password33")
+	require.NoError(t, err)
+
+	mockUserRepo := mocks.NewMockIRepositoryUser(ctrl)
+	mockUserRepo.EXPECT().GetByMail("mailer@mailer.com").Return(&entity.EntityUser{
+		Email:    "mailer@mailer.com",
+		Password: password,
+		Active:   true,
+	}, nil)
+
+	user, err := usecase_user.NewService(mockUserRepo).LoginUser("mailer@mailer.com", "errada")
 
 	assert.ErrorIs(t, err, entity.ErrInvalidCredentials)
 	assert.Nil(t, user)
