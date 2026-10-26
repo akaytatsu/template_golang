@@ -1,12 +1,20 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"strconv"
 	"strings"
 )
 
-var EnvironmentVariables EnvironmentVars
+var (
+	EnvironmentVariables EnvironmentVars
+
+	// ErrMissingJWTSecretKey indica que a aplicação subiu sem material de
+	// assinatura JWT. Sem esse erro, qualquer token forjado com um segredo
+	// conhecido seria aceito.
+	ErrMissingJWTSecretKey = errors.New("JWT_SECRET_KEY must be set")
+)
 
 func ReadEnvironmentVars() {
 	EnvironmentVariables.ISRELEASE = os.Getenv("IS_RELEASE") == "true"
@@ -41,7 +49,19 @@ func ReadEnvironmentVars() {
 	EnvironmentVariables.DEFAULT_ADMIN_MAIL = os.Getenv("DEFAULT_ADMIN_MAIL")
 	EnvironmentVariables.DEFAULT_ADMIN_PASSWORD = os.Getenv("DEFAULT_ADMIN_PASSWORD")
 
-	EnvironmentVariables.JWT_SECRET_KEY = getEnvOrDefault("JWT_SECRET_KEY", "default-secret-key-change-in-production")
+	// Sem valor padrão: um segredo embutido no código permitiria forjar tokens
+	// contra qualquer deployment que esquecesse a variável.
+	EnvironmentVariables.JWT_SECRET_KEY = os.Getenv("JWT_SECRET_KEY")
+}
+
+// Validate rejeita configurações que não podem subir com segurança. Chamado
+// pelo main depois de ReadEnvironmentVars.
+func (e EnvironmentVars) Validate() error {
+	if strings.TrimSpace(e.JWT_SECRET_KEY) == "" {
+		return ErrMissingJWTSecretKey
+	}
+
+	return nil
 }
 
 func getEnvOrDefault(key, defaultValue string) string {
