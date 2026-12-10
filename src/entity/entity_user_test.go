@@ -12,6 +12,8 @@ import (
 )
 
 func TestEntityUser_NewUserHashesPassword(t *testing.T) {
+	t.Parallel()
+
 	u := entity.EntityUser{
 		Name:     "Name",
 		Email:    "email@email.com",
@@ -27,6 +29,8 @@ func TestEntityUser_NewUserHashesPassword(t *testing.T) {
 }
 
 func TestEntityUser_NewUserRejectsEmptyPassword(t *testing.T) {
+	t.Parallel()
+
 	_, err := entity.NewUser(entity.EntityUser{
 		Name:  "Name",
 		Email: "email@email.com",
@@ -36,6 +40,8 @@ func TestEntityUser_NewUserRejectsEmptyPassword(t *testing.T) {
 }
 
 func TestEntityUser_ValidatedSuccess(t *testing.T) {
+	t.Parallel()
+
 	arg := entity.EntityUser{
 		Name:     "Name",
 		Email:    "email@email.com",
@@ -49,6 +55,8 @@ func TestEntityUser_ValidatedSuccess(t *testing.T) {
 }
 
 func TestEntityUser_ValidatedFail(t *testing.T) {
+	t.Parallel()
+
 	// Campos obrigatórios em branco reprovam na validação da struct.
 	user := entity.EntityUser{
 		Name:     "",
@@ -62,6 +70,8 @@ func TestEntityUser_ValidatedFail(t *testing.T) {
 // Regressão do bug de double-bcrypt: UpdatePassword hasheia uma única vez, e a
 // senha nova precisa autenticar depois.
 func TestEntityUser_UpdatePasswordHashesOnce(t *testing.T) {
+	t.Parallel()
+
 	user := entity.EntityUser{
 		Name:     "Name",
 		Email:    "email@email.com",
@@ -75,6 +85,8 @@ func TestEntityUser_UpdatePasswordHashesOnce(t *testing.T) {
 }
 
 func TestEntityUser_UpdatePasswordRejectsInvalid(t *testing.T) {
+	t.Parallel()
+
 	user := entity.EntityUser{Password: "senhaAntiga"}
 
 	for name, newPassword := range map[string]string{
@@ -84,6 +96,8 @@ func TestEntityUser_UpdatePasswordRejectsInvalid(t *testing.T) {
 		"longa":           string(make([]byte, 121)),
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Error(t, user.UpdatePassword(newPassword))
 		})
 	}

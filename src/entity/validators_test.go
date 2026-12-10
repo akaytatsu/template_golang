@@ -13,12 +13,16 @@ import (
 // Regressão: GetStructError fazia uma type assertion sem `ok`, então qualquer
 // erro que não viesse do validator causava panic.
 func TestGetStructError_NonValidationError(t *testing.T) {
+	t.Parallel()
+
 	assert.NotPanics(t, func() {
 		assert.Empty(t, entity.GetStructError(errors.New("erro qualquer")))
 	})
 }
 
 func TestGetStructError_NilError(t *testing.T) {
+	t.Parallel()
+
 	assert.NotPanics(t, func() {
 		assert.Empty(t, entity.GetStructError(nil))
 	})
@@ -27,6 +31,8 @@ func TestGetStructError_NilError(t *testing.T) {
 // Regressão: err.Value().(string) estourava em campo não-string. IsAdmin é
 // bool, então um erro de validação nele derrubava o processo.
 func TestGetStructError_NonStringField(t *testing.T) {
+	t.Parallel()
+
 	user := entity.EntityUser{
 		Name:    "", // required: falha
 		Email:   "nao-e-email",
@@ -54,6 +60,8 @@ func TestGetStructError_NonStringField(t *testing.T) {
 }
 
 func TestValidateRawPassword(t *testing.T) {
+	t.Parallel()
+
 	assert.NoError(t, entity.ValidateRawPassword("senha-ok"))
 	assert.Error(t, entity.ValidateRawPassword(""))
 	assert.Error(t, entity.ValidateRawPassword("abc"))
@@ -65,6 +73,8 @@ func TestValidateRawPassword(t *testing.T) {
 // (GET /api/user/me e /api/user/list). O unmarshal precisa continuar aceitando
 // `password`, senão a criação de usuário para de funcionar.
 func TestEntityUser_MarshalJSONOmitsPassword(t *testing.T) {
+	t.Parallel()
+
 	user := entity.EntityUser{
 		ID:       1,
 		Name:     "Name",
@@ -84,6 +94,8 @@ func TestEntityUser_MarshalJSONOmitsPassword(t *testing.T) {
 }
 
 func TestEntityUser_MarshalJSONInsideSliceAndPointer(t *testing.T) {
+	t.Parallel()
+
 	users := []entity.EntityUser{{ID: 1, Password: "segredo-a"}}
 	raw, err := json.Marshal(users)
 	require.NoError(t, err)
@@ -95,6 +107,8 @@ func TestEntityUser_MarshalJSONInsideSliceAndPointer(t *testing.T) {
 }
 
 func TestEntityUser_UnmarshalStillReadsPassword(t *testing.T) {
+	t.Parallel()
+
 	var user entity.EntityUser
 
 	err := json.Unmarshal([]byte(`{"name":"N","email":"e@e.com","password":"senhaCrua1"}`), &user)
