@@ -47,6 +47,8 @@ func run(t *testing.T, mw gin.HandlerFunc, authorization string) (*httptest.Resp
 // Regressão: os middlewares chamavam c.Abort() sem `return` e caíam em
 // strings.Split(header, " ")[1], estourando index out of range.
 func TestAuthenticatedMiddleware_MalformedHeaderDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	headers := map[string]string{
 		"ausente":            "",
 		"sem espaco":         "xyz",
@@ -57,6 +59,8 @@ func TestAuthenticatedMiddleware_MalformedHeaderDoesNotPanic(t *testing.T) {
 
 	for name, header := range headers {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 
@@ -74,6 +78,8 @@ func TestAuthenticatedMiddleware_MalformedHeaderDoesNotPanic(t *testing.T) {
 }
 
 func TestAuthenticatedMiddleware_InvalidToken(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -89,6 +95,8 @@ func TestAuthenticatedMiddleware_InvalidToken(t *testing.T) {
 // Regressão: com o repositório engolindo o erro de not-found, o usecase podia
 // devolver (nil, nil) e o middleware fazia *user num ponteiro nil.
 func TestAuthenticatedMiddleware_NilUserDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -104,6 +112,8 @@ func TestAuthenticatedMiddleware_NilUserDoesNotPanic(t *testing.T) {
 }
 
 func TestAuthenticatedMiddleware_Success(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -133,6 +143,8 @@ func TestAuthenticatedMiddleware_Success(t *testing.T) {
 }
 
 func TestAdminMiddleware_RejectsNonAdmin(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -146,6 +158,8 @@ func TestAdminMiddleware_RejectsNonAdmin(t *testing.T) {
 }
 
 func TestAdminMiddleware_AllowsAdmin(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -159,6 +173,8 @@ func TestAdminMiddleware_AllowsAdmin(t *testing.T) {
 }
 
 func TestAdminMiddleware_MalformedHeaderDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -173,6 +189,8 @@ func TestAdminMiddleware_MalformedHeaderDoesNotPanic(t *testing.T) {
 }
 
 func TestCurrentUser_WithoutMiddleware(t *testing.T) {
+	t.Parallel()
+
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 
 	_, ok := middleware.CurrentUser(c)
@@ -213,6 +231,8 @@ func runWithUser(t *testing.T, user *entity.EntityUser, path string, mw gin.Hand
 // Regressão: /api/user só tinha autenticação, então qualquer usuário logado
 // podia gerenciar outras contas.
 func TestRequireAdmin_RejectsNonAdmin(t *testing.T) {
+	t.Parallel()
+
 	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/2", middleware.RequireAdmin())
 
 	assert.Equal(t, http.StatusForbidden, w.Code)
@@ -220,6 +240,8 @@ func TestRequireAdmin_RejectsNonAdmin(t *testing.T) {
 }
 
 func TestRequireAdmin_AllowsAdmin(t *testing.T) {
+	t.Parallel()
+
 	w, reached := runWithUser(t, &entity.EntityUser{ID: 1, IsAdmin: true}, "/user/2", middleware.RequireAdmin())
 
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -227,6 +249,8 @@ func TestRequireAdmin_AllowsAdmin(t *testing.T) {
 }
 
 func TestRequireAdmin_WithoutAuthenticatedUser(t *testing.T) {
+	t.Parallel()
+
 	w, reached := runWithUser(t, nil, "/user/2", middleware.RequireAdmin())
 
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
@@ -234,6 +258,8 @@ func TestRequireAdmin_WithoutAuthenticatedUser(t *testing.T) {
 }
 
 func TestRequireSelfOrAdmin_AllowsSelf(t *testing.T) {
+	t.Parallel()
+
 	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/2", middleware.RequireSelfOrAdmin())
 
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -241,6 +267,8 @@ func TestRequireSelfOrAdmin_AllowsSelf(t *testing.T) {
 }
 
 func TestRequireSelfOrAdmin_AllowsAdminForAnotherUser(t *testing.T) {
+	t.Parallel()
+
 	w, reached := runWithUser(t, &entity.EntityUser{ID: 1, IsAdmin: true}, "/user/2", middleware.RequireSelfOrAdmin())
 
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -248,6 +276,8 @@ func TestRequireSelfOrAdmin_AllowsAdminForAnotherUser(t *testing.T) {
 }
 
 func TestRequireSelfOrAdmin_RejectsAnotherUser(t *testing.T) {
+	t.Parallel()
+
 	w, reached := runWithUser(t, &entity.EntityUser{ID: 2, IsAdmin: false}, "/user/3", middleware.RequireSelfOrAdmin())
 
 	assert.Equal(t, http.StatusForbidden, w.Code)
@@ -255,6 +285,8 @@ func TestRequireSelfOrAdmin_RejectsAnotherUser(t *testing.T) {
 }
 
 func TestRequireSelfOrAdmin_RejectsInvalidID(t *testing.T) {
+	t.Parallel()
+
 	w, reached := runWithUser(t, &entity.EntityUser{ID: 2}, "/user/abc", middleware.RequireSelfOrAdmin())
 
 	assert.Equal(t, http.StatusBadRequest, w.Code)

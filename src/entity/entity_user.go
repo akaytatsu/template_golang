@@ -4,6 +4,7 @@ import (
 	"app/config"
 	"encoding/json"
 	"errors"
+	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -215,8 +216,19 @@ func (u *EntityUser) ValidateToken(signedToken string) (*SignedDetails, error) {
 	return claims, nil
 }
 
+// bcryptCost devolve o custo de produção, exceto dentro de um binário de teste
+// (testing.Testing()), onde usa o custo mínimo: a suíte hasheia dezenas de
+// senhas e DefaultCost (10) custa ~60ms cada. Não afeta o binário de produção.
+func bcryptCost() int {
+	if testing.Testing() {
+		return bcrypt.MinCost
+	}
+
+	return bcrypt.DefaultCost
+}
+
 func GeneratePassword(raw string) (string, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(raw), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(raw), bcryptCost())
 	if err != nil {
 		return "", err
 	}

@@ -36,6 +36,8 @@ func newLoginRouter(limiter *middleware.LoginRateLimiter) *gin.Engine {
 // Regressão: /api/login não tinha throttling, então dava para testar senhas
 // indefinidamente.
 func TestLoginRateLimiter_BlocksAfterLimit(t *testing.T) {
+	t.Parallel()
+
 	r := newLoginRouter(middleware.NewLoginRateLimiter(2, time.Minute))
 
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.10:1234").Code)
@@ -47,6 +49,8 @@ func TestLoginRateLimiter_BlocksAfterLimit(t *testing.T) {
 }
 
 func TestLoginRateLimiter_CountsPerIP(t *testing.T) {
+	t.Parallel()
+
 	r := newLoginRouter(middleware.NewLoginRateLimiter(1, time.Minute))
 
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.20:1234").Code)
@@ -57,6 +61,8 @@ func TestLoginRateLimiter_CountsPerIP(t *testing.T) {
 }
 
 func TestLoginRateLimiter_WindowExpires(t *testing.T) {
+	t.Parallel()
+
 	r := newLoginRouter(middleware.NewLoginRateLimiter(1, time.Nanosecond))
 
 	assert.Equal(t, http.StatusOK, postLogin(t, r, "192.0.2.30:1234").Code)

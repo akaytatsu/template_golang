@@ -1,5 +1,9 @@
 # CLAUDE.md — Go Clean Architecture Template
 
+@AGENTS.md
+
+> Regras de teste (rápidos, sem gargalos, orçamento de tempo) estão em [AGENTS.md](AGENTS.md) e são obrigatórias.
+
 ## Project Overview
 
 This is a Go template project implementing **Clean Architecture** principles for RESTful APIs. It provides a solid foundation with JWT authentication, PostgreSQL (GORM), Kafka messaging, Swagger docs, and a comprehensive test structure.
@@ -30,6 +34,7 @@ make generate      # Regenerate the mocks (go generate ./...)
 ### Testing
 ```bash
 make test          # Run all tests
+make test-slowest  # Run uncached and list the 15 slowest tests
 make coverage      # Run tests with coverage report
 make test-watch    # Watch mode tests
 make test-watch-web # GoConvey web UI on :9090

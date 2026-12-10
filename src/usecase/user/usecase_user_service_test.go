@@ -17,6 +17,8 @@ import (
 )
 
 func TestUsecaseUser_LoginUser(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 
 	defer ctrl.Finish()
@@ -38,6 +40,8 @@ func TestUsecaseUser_LoginUser(t *testing.T) {
 // Regressão: a flag Active existia mas nunca era checada, então uma conta
 // desativada continuava autenticando.
 func TestUsecaseUser_LoginUserRejectsInactive(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -60,6 +64,8 @@ func TestUsecaseUser_LoginUserRejectsInactive(t *testing.T) {
 // Enumeração de contas: e-mail inexistente vira o mesmo erro de credencial
 // inválida usado para senha errada.
 func TestUsecaseUser_LoginUserUnknownEmailIsInvalidCredentials(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -73,6 +79,8 @@ func TestUsecaseUser_LoginUserUnknownEmailIsInvalidCredentials(t *testing.T) {
 }
 
 func TestUsecaseUser_LoginUserWrongPasswordIsInvalidCredentials(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -93,6 +101,8 @@ func TestUsecaseUser_LoginUserWrongPasswordIsInvalidCredentials(t *testing.T) {
 }
 
 func TestUsecaseUser_CreateUser(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 
 	defer ctrl.Finish()
@@ -119,6 +129,8 @@ func TestUsecaseUser_CreateUser(t *testing.T) {
 
 // Create hasheia a senha exatamente uma vez, então ela precisa autenticar.
 func TestUsecaseUser_CreateHashesPasswordOnce(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -146,6 +158,8 @@ func TestUsecaseUser_CreateHashesPasswordOnce(t *testing.T) {
 // Regressão do bug mais grave: UpdatePassword aplicava bcrypt duas vezes
 // (UpdatePassword + GetValidated), então a senha nova nunca autenticava.
 func TestUsecaseUser_UpdatePasswordAuthenticatesWithNewPassword(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -180,6 +194,8 @@ func TestUsecaseUser_UpdatePasswordAuthenticatesWithNewPassword(t *testing.T) {
 }
 
 func TestUsecaseUser_UpdatePasswordValidations(t *testing.T) {
+	t.Parallel()
+
 	oldHash, err := entity.GeneratePassword("senhaAntiga1")
 	require.NoError(t, err)
 
@@ -194,6 +210,8 @@ func TestUsecaseUser_UpdatePasswordValidations(t *testing.T) {
 
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 
@@ -217,6 +235,8 @@ func TestUsecaseUser_UpdatePasswordValidations(t *testing.T) {
 // Update usa Save (grava todas as colunas). Payload sem senha deve preservar o
 // hash atual em vez de zerá-lo.
 func TestUsecaseUser_UpdatePreservesPasswordWhenAbsent(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -247,6 +267,8 @@ func TestUsecaseUser_UpdatePreservesPasswordWhenAbsent(t *testing.T) {
 
 // Payload com senha: precisa ser hasheada, nunca gravada em texto puro.
 func TestUsecaseUser_UpdateHashesProvidedPassword(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -276,6 +298,8 @@ func TestUsecaseUser_UpdateHashesProvidedPassword(t *testing.T) {
 // Mass assignment: mesmo que um EntityUser chegue com IsAdmin=true, o update
 // mantém o privilégio atual do registro.
 func TestUsecaseUser_UpdatePreservesCurrentIsAdmin(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -347,6 +371,8 @@ func TestUsecaseUser_GetUserByTokenAllowsActive(t *testing.T) {
 }
 
 func TestUsecaseUser_GetUserByTokenPropagatesRepoError(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -360,6 +386,8 @@ func TestUsecaseUser_GetUserByTokenPropagatesRepoError(t *testing.T) {
 }
 
 func TestUsecaseUser_GetUsersPropagatesTotal(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -376,6 +404,8 @@ func TestUsecaseUser_GetUsersPropagatesTotal(t *testing.T) {
 }
 
 func TestUsecaseUser_LoginUserPropagatesRepoError(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 

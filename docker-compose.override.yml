@@ -1,6 +1,9 @@
 volumes:
   data:
   go-cache:
+  # Cache de compilação do Go: sem ele cada recriação do container recompila
+  # tudo (CGO/librdkafka incluído, ~70s) antes do primeiro teste.
+  go-build-cache:
 
 services:
   app:
@@ -15,6 +18,7 @@ services:
     volumes:
       - ./src:/app
       - go-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
     environment:
       - ENV=dev
     healthcheck:

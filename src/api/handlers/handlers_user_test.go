@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func init() {
@@ -41,7 +42,11 @@ func do(r *gin.Engine, method, path, body string) *httptest.ResponseRecorder {
 // Regressão: handleError devolvia 500 para tudo — payload inválido, credencial
 // errada e registro inexistente ficavam indistinguíveis.
 func TestLoginHandler_StatusCodes(t *testing.T) {
+	t.Parallel()
+
 	t.Run("payload malformado devolve 400", func(t *testing.T) {
+		t.Parallel()
+
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
@@ -56,6 +61,8 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 	})
 
 	t.Run("senha errada devolve 401", func(t *testing.T) {
+		t.Parallel()
+
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
@@ -74,6 +81,8 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 	// Regressão de enumeração: e-mail inexistente devolvia 404 e senha errada
 	// 401, o que permitia descobrir quais contas existem.
 	t.Run("usuario inexistente devolve 401", func(t *testing.T) {
+		t.Parallel()
+
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
@@ -91,6 +100,8 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 	})
 
 	t.Run("erro inesperado devolve 500 sem vazar detalhe", func(t *testing.T) {
+		t.Parallel()
+
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
@@ -109,17 +120,20 @@ func TestLoginHandler_StatusCodes(t *testing.T) {
 }
 
 func bcryptMismatch() error {
-	// bcrypt.ErrMismatchedHashAndPassword, obtido via a própria entity.
-	u := entity.EntityUser{Password: "$2a$10$invalidhashinvalidhashinvalidhashinvalidhashinvalidhashinv"}
-
-	return u.ValidatePassword("qualquer")
+	// O erro que ValidatePassword devolve numa senha errada. Retornar o
+	// sentinela direto evita comparar contra um hash de custo 10 (~70ms).
+	return bcrypt.ErrMismatchedHashAndPassword
 }
 
 // Regressão: cada handler fazia strconv.Atoi descartando o erro, então
 // /api/user/abc virava o id 0 silenciosamente.
 func TestGetUserHandler_InvalidPathID(t *testing.T) {
+	t.Parallel()
+
 	for _, id := range []string{"abc", "0", "-1", "1.5"} {
 		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 
@@ -137,6 +151,8 @@ func TestGetUserHandler_InvalidPathID(t *testing.T) {
 }
 
 func TestGetUserHandler_Success(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -155,6 +171,8 @@ func TestGetUserHandler_Success(t *testing.T) {
 // Regressão: UpdateUserHandler lia c.GetInt("id") (contexto, não path param),
 // então o update sempre mirava o registro 0.
 func TestUpdateUserHandler_UsesPathID(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -180,6 +198,8 @@ func TestUpdateUserHandler_UsesPathID(t *testing.T) {
 // Regressão de mass assignment: o corpo era ligado direto em EntityUser, então
 // um cliente conseguia enviar is_admin e promover a própria conta.
 func TestUpdateUserHandler_DoesNotBindIsAdmin(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -207,6 +227,8 @@ func TestUpdateUserHandler_DoesNotBindIsAdmin(t *testing.T) {
 // handler só faz o bind: a validação da senha fica no usecase, por isso o
 // payload aqui não precisa de uma senha real.
 func TestCreateUserHandler_BindsAllowedFields(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -233,6 +255,8 @@ func TestCreateUserHandler_BindsAllowedFields(t *testing.T) {
 
 // Regressão: DeleteUserHandler exigia o usuário no corpo de um DELETE.
 func TestDeleteUserHandler_UsesPathID(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -253,6 +277,8 @@ func TestDeleteUserHandler_UsesPathID(t *testing.T) {
 // Regressão: GetMeHandler passava o header inteiro ("Bearer <token>") para
 // ValidateToken, que falhava sempre. Agora lê o usuário do contexto.
 func TestGetMeHandler_ReadsUserFromContext(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -270,6 +296,8 @@ func TestGetMeHandler_ReadsUserFromContext(t *testing.T) {
 }
 
 func TestGetMeHandler_WithoutMiddleware(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -285,6 +313,8 @@ func TestGetMeHandler_WithoutMiddleware(t *testing.T) {
 
 // A listagem agora pagina de verdade e devolve PaginationResponse.
 func TestGetUsersHandler_Pagination(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -317,6 +347,8 @@ func TestGetUsersHandler_Pagination(t *testing.T) {
 }
 
 func TestGetPaginationParams_Limits(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		query            string
 		wantPage, wantSz int
@@ -332,6 +364,8 @@ func TestGetPaginationParams_Limits(t *testing.T) {
 
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			var page, size int
 
 			r := gin.New()
@@ -349,6 +383,8 @@ func TestGetPaginationParams_Limits(t *testing.T) {
 }
 
 func TestGetTotalPages(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, 3, handlers.GetTotalPages(25, 10))
 	assert.Equal(t, 2, handlers.GetTotalPages(20, 10))
 	assert.Equal(t, 0, handlers.GetTotalPages(0, 10))
